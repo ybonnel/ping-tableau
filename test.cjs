@@ -11,6 +11,14 @@ for(let n=2;n<=64;n++)for(let trial=0;trial<5;trial++){
   for(const m of ready){const win=Math.random()>.5;results[m.id]={a:m.a,b:m.b,x:win?3:1,y:win?1:3};games++;}
  }
  assert(v.complete,'Tournament '+n+' must finish');assert.equal(v.ranking.length,n);assert.equal(new Set(v.ranking.map(r=>r.team)).size,n);assert.deepEqual(Array.from(v.ranking,r=>r.place),Array.from({length:n},(_,i)=>i+1));
+ // The main bracket pairs as many first-round byes with played winners as possible.
+ if(v.rounds.length>1){
+  const firstRound=v.rounds[0][0].matches;
+  const played=firstRound.filter(m=>m.playable).length;
+  const exempted=new Set(firstRound.filter(m=>!m.playable).map(m=>m.w));
+  const mixed=v.rounds[1][0].matches.filter(m=>exempted.has(m.a)!==exempted.has(m.b));
+  assert.equal(mixed.length,Math.min(played,exempted.size),'Second-round pairings for '+n);
+ }
  // Each group's displayed range must match its teams' final real places, including byes.
  for(const groups of v.rounds)for(const g of groups){
   const members=g.matches.flatMap(m=>[m.a,m.b]).filter(t=>t!=null);
