@@ -2,6 +2,7 @@
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#143c34"><title>Ping • Tableau de compétition</title>
 <style>
 :root{font:16px system-ui,sans-serif;color:#19362f;background:#f4f5ef}*{box-sizing:border-box}body{margin:0}header{background:#143c34;color:white;padding:26px max(5vw,20px);display:flex;justify-content:space-between;align-items:center}header b{font-size:25px;letter-spacing:-1px}header small{color:#cad8c1}main{max-width:1320px;margin:auto;padding:35px 20px}h1{font-size:clamp(30px,5vw,48px);letter-spacing:-2px;margin:8px 0}h2{font-size:20px}p{line-height:1.6;color:#53695f}.eyebrow{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#547666}button,.file{border:1px solid #cad4c8;border-radius:9px;padding:12px 16px;background:white;color:#19362f;cursor:pointer;font:inherit;font-weight:600}button:hover,.file:hover{background:#e4eddf}button.primary{background:#d9f37c;border-color:#c6df69}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #718c24;outline-offset:3px}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0}.card{background:white;border:1px solid #dce2d5;border-radius:16px;padding:24px}.setup{display:grid;grid-template-columns:1.3fr 1fr;gap:22px;margin-top:28px}label{display:block;font-weight:600;margin:12px 0 8px}input,textarea,select{font:inherit;border:1px solid #c9d3c5;border-radius:8px;padding:11px;background:#fcfdf9;max-width:100%}textarea{width:100%;min-height:250px;resize:vertical}input[type=text]{width:100%}.muted{font-size:14px;color:#607367}.badge{display:inline-block;border-radius:20px;padding:7px 12px;background:#eaf0e3;font-size:13px}.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}.stats span{background:#fff;border:1px solid #dce2d5;border-radius:12px;padding:16px}.stats b{font-size:25px;margin-right:8px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:22px}.rounds{display:flex;gap:18px;overflow:auto;padding:4px 3px 20px;align-items:flex-start}.round{min-width:285px;max-width:340px;flex:1}.group{margin-bottom:18px}.group h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#5e7665}.match{background:white;border:1px solid #d4dfcd;border-radius:12px;margin:10px 0;padding:13px}.match small{color:#617565}.side{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 0}.side span{overflow-wrap:anywhere}.side input{width:62px;padding:7px}.won{font-weight:750;color:#397122}.match button{padding:7px 10px;font-size:13px;width:100%}.ranking{list-style:none;padding:0}.ranking li{padding:12px 0;border-bottom:1px solid #e3e8dc;display:flex;gap:15px;overflow-wrap:anywhere}.ranking b{color:#6e852d;min-width:22px}#notice{padding:10px 0;color:#805328;min-height:26px}progress{width:100%;accent-color:#65872b}footer{padding:20px;text-align:center;color:#677666;font-size:12px}[hidden]{display:none!important}@media(max-width:850px){.setup,.layout{grid-template-columns:1fr}header small{display:none}.round{min-width:270px}main{padding:24px 15px}}@media print{header,.toolbar,#notice,.match button,footer{display:none}.layout{display:block}.rounds{display:block}.round{max-width:none}.match{break-inside:avoid}.side input{border:0}}
+.table-number{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px}.table-number input[type=text]{width:75px;padding:5px 7px}.table-print{display:none}@media print{.table-number{display:none}.table-print{display:block;margin-top:8px}}
 </style>
 <header><b>◒ ping / tableau</b><small>Chaque équipe joue. Chaque place compte.</small></header>
 <main><div class="eyebrow">Le tournoi, simplement</div><h1 id="heading">À vous de jouer.</h1><p id="intro">Vos équipes, un tableau complet et des consolantes jusqu’à la dernière place.</p><div id="notice" role="status" aria-live="polite"></div>
@@ -34,7 +35,7 @@ function compute(teams,results,balanceByes=true){
    winnerSlots.push(occupied[i]||occupied[i+1]);loserSlots.push(occupied[i]&&occupied[i+1]);
    const r=results[id];let valid=false;
    if(a===undefined||b===undefined){}else if(a===null||b===null){w=a??b;l=null;}else if(r&&r.a===a&&r.b===b&&Number.isInteger(r.x)&&Number.isInteger(r.y)&&r.x>=0&&r.y>=0&&r.x<=999&&r.y<=999&&r.x!==r.y){valid=true;w=r.x>r.y?a:b;l=r.x>r.y?b:a;}
-   const m={id,a,b,w,l,r:valid?r:null,playable:a!=null&&b!=null};g.matches.push(m);matches.push(m);winners.push(w);losers.push(l);
+   const m={id,a,b,w,l,r:valid?r:null,playable:a!=null&&b!=null,hasTable:occupied[i]&&occupied[i+1]};g.matches.push(m);matches.push(m);winners.push(w);losers.push(l);
   }
   group(winners,path+'W',low,depth+1,winnerSlots,placeLow);group(losers,path+'L',low+entries.length/2,depth+1,loserSlots,placeLow+winnerSlots.filter(Boolean).length);
  }
@@ -49,19 +50,45 @@ function notice(s){$('notice').textContent=s;}
 function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{notice('Sauvegarde automatique indisponible. Exportez votre tournoi pour le conserver.');}}
 function escape(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function validate(s){if(!s||s.version!==1||typeof s.title!=='string'||s.title.length>100||!Array.isArray(s.teams)||s.teams.length<2||s.teams.length>64||s.teams.some(t=>typeof t!=='string'||!t.trim()||t.length>80)||new Set(s.teams).size!==s.teams.length||(s.balanceByes!==undefined&&typeof s.balanceByes!=='boolean')||!s.results||typeof s.results!=='object'||Array.isArray(s.results))throw Error('Fichier de tournoi invalide.');return s;}
+function tableField(match){
+ if(!match.hasTable)return '';
+ const number=state.tables?.[match.id];
+ const value=Number.isSafeInteger(number)&&number>0?number:'';
+ return `<label class="table-number">N° de table <input type="text" inputmode="numeric" name="table" value="${value}" aria-label="Numéro de table du match ${match.id}"></label><small class="table-print">${value?'Table '+value:''}</small>`;
+}
 function render(){
  $('setup').hidden=!!state;$('tournament').hidden=!state;if(!state){$('heading').textContent='À vous de jouer.';return;}
  view=compute(state.teams,state.results,state.balanceByes===true);$('heading').textContent=state.title;$('intro').textContent='Du premier échange au classement final.';
  const real=view.matches.filter(m=>m.a!==null&&m.b!==null),done=real.filter(m=>m.r).length;
  $('stats').innerHTML=`<span><b>${state.teams.length}</b>équipes</span><span><b>${done}</b>rencontres terminées</span><span class="badge">${view.complete?'Tournoi terminé 🏆':'Tournoi en cours'}</span>`;
- $('rounds').innerHTML=view.rounds.map((groups,d)=>`<section class="round"><h2>Tour ${d+1}</h2>${groups.filter(g=>g.placeHigh>=g.placeLow).map(g=>`<div class="group"><h3>${g.low===1?'Tableau principal':'Consolante · parcours '+g.path.slice(1).replaceAll('W','V').replaceAll('L','D')}</h3><div class="muted">${g.placeLow===g.placeHigh?'Place '+g.placeLow:'Places '+g.placeLow+' à '+g.placeHigh}</div>${g.matches.filter(m=>!(m.a===null&&m.b===null)).map(m=>`<form class="match" data-id="${m.id}"><small>Match ${m.id}${m.w!==undefined&&!m.r?' · exemption':''}</small>${[m.a,m.b].map((t,i)=>`<label class="side ${m.w===t&&t!=null?'won':''}"><span>${t===undefined?'En attente':t===null?'Exempt':escape(t)}</span>${m.playable?`<input type="number" name="${i?'y':'x'}" min="0" max="999" step="1" required aria-label="Score ${escape(t)}" value="${m.r?(i?m.r.y:m.r.x):''}">`:''}</label>`).join('')}${m.playable?`<button type="submit">${m.r?'Modifier le résultat':'Valider le score'}</button>`:''}</form>`).join('')}</div>`).join('')}</section>`).join('');
+ $('rounds').innerHTML=view.rounds.map((groups,d)=>`<section class="round"><h2>Tour ${d+1}</h2>${groups.filter(g=>g.placeHigh>=g.placeLow).map(g=>`<div class="group"><h3>${g.low===1?'Tableau principal':'Consolante · parcours '+g.path.slice(1).replaceAll('W','V').replaceAll('L','D')}</h3><div class="muted">${g.placeLow===g.placeHigh?'Place '+g.placeLow:'Places '+g.placeLow+' à '+g.placeHigh}</div>${g.matches.filter(m=>!(m.a===null&&m.b===null)).map(m=>`<form class="match" data-id="${m.id}"><small>Match ${m.id}${m.w!==undefined&&!m.r?' · exemption':''}</small>${tableField(m)}${[m.a,m.b].map((t,i)=>`<label class="side ${m.w===t&&t!=null?'won':''}"><span>${t===undefined?'En attente':t===null?'Exempt':escape(t)}</span>${m.playable?`<input type="number" name="${i?'y':'x'}" min="0" max="999" step="1" required aria-label="Score ${escape(t)}" value="${m.r?(i?m.r.y:m.r.x):''}">`:''}</label>`).join('')}${m.playable?`<button type="submit">${m.r?'Modifier le résultat':'Valider le score'}</button>`:''}</form>`).join('')}</div>`).join('')}</section>`).join('');
  $('rankhint').textContent=view.complete?'Classement final de toutes les équipes.':'Le classement complet apparaîtra une fois toutes les rencontres terminées.';
  $('ranking').innerHTML=view.complete?view.ranking.map(r=>`<li><b>${r.place}</b><span>${escape(r.team)}</span></li>`).join(''):'<li>En attente des résultats</li>';
 }
 $('teams').oninput=()=>{$('count').textContent=$('teams').value.split('\n').filter(t=>t.trim()).length+' équipes · de 2 à 64 équipes';};
 $('generate').onclick=()=>{const teams=$('teams').value.split('\n').map(t=>t.trim()).filter(Boolean);if(teams.length<2||teams.length>64||teams.some(t=>t.length>80))return notice('Saisissez de 2 à 64 équipes, avec 80 caractères maximum par nom.');if(new Set(teams.map(t=>t.toLocaleLowerCase())).size!==teams.length)return notice('Chaque équipe doit avoir un nom différent.');if($('draw').value==='random')for(let i=teams.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[teams[i],teams[j]]=[teams[j],teams[i]];}state={version:1,title:$('title').value.trim()||'Mon tournoi de ping',teams,results:{},balanceByes:true};notice('');save();render();};
 $('demo').onclick=()=>{$('teams').value=['Les Smashers','Les Pongistes','Les As du revers','Les Topspins','Les Filets malins','Les Belles balles','Les Raquettes folles','Les Invincibles','Les Services gagnants','Les Revers de feu','Les Balles rapides','Les Champions du filet','Les Effets surprises','Les Attaquants','Les Défenseurs','Les Rois du spin','Les Amis du ping','Les Fusées','Les Dragons','Les Tigres','Les Aigles','Les Panthères','Les Loups','Les Renards','Les Éclairs','Les Tornades','Les Comètes','Les Phénix','Les Vikings','Les Pirates','Les Ninjas','Les Gladiateurs'].join('\n');$('teams').oninput();};
-$('rounds').onsubmit=e=>{e.preventDefault();const f=e.target,m=view.matches.find(m=>m.id===f.dataset.id);const x=Number(f.elements.x.value),y=Number(f.elements.y.value);if(!Number.isInteger(x)||!Number.isInteger(y)||x===y||x<0||y<0||x>999||y>999)return notice('Les scores doivent être des entiers différents entre 0 et 999.');
+$('rounds').onchange=e=>{
+ const input=e.target;
+ if(input.name!=='table')return;
+ const id=input.form.dataset.id, value=input.value.trim(), number=Number(value);
+ if(value&&(!/^\d+$/.test(value)||!Number.isSafeInteger(number)||number<1)){
+  input.value=input.defaultValue;
+  return notice('Saisissez un numéro de table entier supérieur à zéro.');
+ }
+ const tables={...state.tables};
+ if(value)tables[id]=number;
+ else delete tables[id];
+ state.tables=tables;
+ input.value=value?number:'';
+ input.defaultValue=input.value;
+ input.form.querySelector('.table-print').textContent=value?'Table '+number:'';
+ notice('');save();
+};
+$('rounds').onkeydown=e=>{
+ if(e.target.name==='table'&&e.key==='Enter'){e.preventDefault();e.target.blur();}
+};
+$('rounds').onsubmit=e=>{e.preventDefault();const f=e.target,m=view.matches.find(m=>m.id===f.dataset.id);if(!m?.playable)return;const x=Number(f.elements.x.value),y=Number(f.elements.y.value);if(!Number.isInteger(x)||!Number.isInteger(y)||x===y||x<0||y<0||x>999||y>999)return notice('Les scores doivent être des entiers différents entre 0 et 999.');
  const next={...state.results,[m.id]:{a:m.a,b:m.b,x,y}};const changed=compute(state.teams,next,state.balanceByes===true),keep={};for(const q of changed.matches)if(q.r)keep[q.id]=q.r;
  const lost=Object.keys(state.results).filter(id=>id!==m.id&&!keep[id]).length;if(lost&&!confirm(`Cette correction annule ${lost} résultat(s) dépendant(s). Continuer ?`))return;
  state.results=keep;save();render();notice('Résultat enregistré.');};
