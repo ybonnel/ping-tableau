@@ -38,5 +38,16 @@ for(let n=2;n<=64;n++)for(let trial=0;trial<5;trial++){
  const tablesBefore=v.matches.map(m=>[m.id,m.table]);
  const first=v.matches.find(m=>m.r);results[first.id]={...first.r,x:first.r.y,y:first.r.x};const changed=ctx.compute(teams,results);if(n>2){assert(!changed.complete);assert(changed.matches.some(m=>m.playable&&!m.r));}else assert(changed.complete);
  assert.deepEqual(changed.matches.map(m=>[m.id,m.table]),tablesBefore);
+ // With a fixed number of available tables, assignments wrap across 1..tableCount per round.
+ for(const cap of [1,3,8]){
+  const capped=ctx.compute(teams,results,true,cap);
+  for(const groups of capped.rounds){
+   let idx=0;
+   for(const g of groups)for(const m of g.matches){
+    if(m.hasTable)assert.equal(m.table,(idx++%cap)+1);
+    else assert.equal(m.table,null);
+   }
+  }
+ }
 }
 console.log('PASS: 315 complete tournaments (2–64 teams), '+games+' scored matches, full unique rankings, and correction invalidation.');
