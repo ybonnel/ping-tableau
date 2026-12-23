@@ -47,7 +47,7 @@ function compute(teams,results,balanceByes=true){
 }
 const $=id=>document.getElementById(id),key='ping-tableau-v1';let state=null,view;
 function notice(s,error=false){const n=$('notice');n.textContent=s;n.classList.toggle('error',error&&!!s);}
-function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{notice('Sauvegarde automatique indisponible. Exportez votre tournoi pour le conserver.',true);}}
+function save(){try{localStorage.setItem(key,JSON.stringify(state));return true;}catch{notice('Sauvegarde automatique indisponible. Exportez votre tournoi pour le conserver.',true);return false;}}
 function escape(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function validate(s){if(!s||s.version!==1||typeof s.title!=='string'||s.title.length>100||!Array.isArray(s.teams)||s.teams.length<2||s.teams.length>64||s.teams.some(t=>typeof t!=='string'||!t.trim()||t.length>80)||new Set(s.teams).size!==s.teams.length||(s.balanceByes!==undefined&&typeof s.balanceByes!=='boolean')||!s.results||typeof s.results!=='object'||Array.isArray(s.results))throw Error('Fichier de tournoi invalide.');return s;}
 function tableField(match){
@@ -91,9 +91,9 @@ $('rounds').onkeydown=e=>{
 $('rounds').onsubmit=e=>{e.preventDefault();const f=e.target,m=view.matches.find(m=>m.id===f.dataset.id);if(!m?.playable)return;const x=Number(f.elements.x.value),y=Number(f.elements.y.value);if(!Number.isInteger(x)||!Number.isInteger(y)||x===y||x<0||y<0||x>999||y>999)return notice('Les scores doivent être des entiers différents entre 0 et 999.',true);
  const next={...state.results,[m.id]:{a:m.a,b:m.b,x,y}};const changed=compute(state.teams,next,state.balanceByes===true),keep={};for(const q of changed.matches)if(q.r)keep[q.id]=q.r;
  const lost=Object.keys(state.results).filter(id=>id!==m.id&&!keep[id]).length;if(lost&&!confirm(`Cette correction annule ${lost} résultat(s) dépendant(s). Continuer ?`))return;
- state.results=keep;save();render();notice('Résultat enregistré.');};
+ state.results=keep;const saved=save();render();if(saved)notice('Résultat enregistré.');};
 function download(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tournoi-ping.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('export').onclick=download;$('print').onclick=()=>window.print();$('new').onclick=()=>{if(confirm('Créer un nouveau tournoi ? Pensez à exporter celui-ci pour le conserver.')){state=null;save();render();$('intro').textContent='Vos équipes, un tableau complet et des consolantes jusqu’à la dernière place.';notice('');}};
-document.querySelectorAll('.import').forEach(input=>input.onchange=async()=>{try{const file=input.files[0];if(!file)return;if(file.size>1000000)throw Error('Fichier trop volumineux.');const s=validate(JSON.parse(await file.text()));if(state&&!confirm('Remplacer le tournoi actuel par le fichier importé ?'))return;const v=compute(s.teams,s.results,s.balanceByes===true);s.results=Object.fromEntries(v.matches.filter(m=>m.r).map(m=>[m.id,m.r]));state=s;save();render();notice('Tournoi importé.');}catch(e){notice(e.message||'Import impossible.',true);}finally{input.value='';}});
+document.querySelectorAll('.import').forEach(input=>input.onchange=async()=>{try{const file=input.files[0];if(!file)return;if(file.size>1000000)throw Error('Fichier trop volumineux.');const s=validate(JSON.parse(await file.text()));if(state&&!confirm('Remplacer le tournoi actuel par le fichier importé ?'))return;const v=compute(s.teams,s.results,s.balanceByes===true);s.results=Object.fromEntries(v.matches.filter(m=>m.r).map(m=>[m.id,m.r]));state=s;const saved=save();render();if(saved)notice('Tournoi importé.');}catch(e){notice(e.message||'Import impossible.',true);}finally{input.value='';}});
 try{const raw=localStorage.getItem(key);if(raw&&raw!=='null')state=validate(JSON.parse(raw));}catch{notice('La sauvegarde locale est indisponible ou invalide. Vous pouvez importer une copie.',true);}render();
 </script></html>
